@@ -6,6 +6,7 @@ import Icon from '../components/Icon'
 import { useToast } from '../components/Toast'
 import { kpis, statusTabs, batchRows, PAGE_SIZE } from '../data/batch'
 import { fetchBatchRows } from '../lib/cmrApi'
+import { isSupabaseConfigured } from '../lib/supabase'
 
 const KPI_TONE = {
   error: 'bg-error-container text-on-error-container',
@@ -26,12 +27,12 @@ export default function BatchView() {
   const [activeTab, setActiveTab] = useState('All Status')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
-  const [rows, setRows] = useState(batchRows)
+  const [rows, setRows] = useState(isSupabaseConfigured ? [] : batchRows)
 
   useEffect(() => {
     let alive = true
     fetchBatchRows().then((r) => {
-      if (alive && r && r.length) setRows(r)
+      if (alive && Array.isArray(r)) setRows(r)
     })
     return () => {
       alive = false
@@ -113,7 +114,7 @@ export default function BatchView() {
                     kpi.tone === 'secondary' ? 'text-primary-container' : 'text-text-main'
                   }`}
                 >
-                  {kpi.value}
+                  {kpi.label === 'Pending Items' ? rows.length : kpi.value}
                 </p>
               </div>
               <div className={`h-12 w-12 rounded flex items-center justify-center ${KPI_TONE[kpi.tone]}`}>
@@ -175,7 +176,9 @@ export default function BatchView() {
                 {pageRows.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-4 py-10 text-center text-text-muted">
-                      Aucun résultat pour ce filtre.
+                      {rows.length === 0
+                        ? 'Aucun document dans la base.'
+                        : 'Aucun résultat pour ce filtre.'}
                     </td>
                   </tr>
                 ) : (

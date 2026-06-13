@@ -7,6 +7,7 @@ import { useToast } from '../components/Toast'
 import { liveQueue } from '../data/queue'
 import { getInspection } from '../data/inspection'
 import { fetchQueue, fetchDocument } from '../lib/cmrApi'
+import { isSupabaseConfigured } from '../lib/supabase'
 
 function QueueCard({ item, active, onSelect }) {
   return (
@@ -56,26 +57,25 @@ export default function ValidationWorkspace() {
   const [rotation, setRotation] = useState(0)
   const [decision, setDecision] = useState(null) // 'approved' | 'rejected'
   const [invoice, setInvoice] = useState(null)
-  const [doc, setDoc] = useState(() => getInspection(initial))
-  const [queueData, setQueueData] = useState(liveQueue)
+  const [doc, setDoc] = useState(() => (isSupabaseConfigured ? null : getInspection(initial)))
+  const [queueData, setQueueData] = useState(isSupabaseConfigured ? [] : liveQueue)
 
-  // Load the live queue from Supabase once (falls back to static demo data).
+  // Load the live queue from Supabase once (empty table → empty queue).
   useEffect(() => {
     let alive = true
     fetchQueue().then((q) => {
-      if (alive && q && q.length) setQueueData(q)
+      if (alive && Array.isArray(q)) setQueueData(q)
     })
     return () => {
       alive = false
     }
   }, [])
 
-  // Load the selected document from Supabase; show the local record instantly first.
+  // Load the selected document from Supabase (null when it isn't in the DB).
   useEffect(() => {
     let alive = true
-    setDoc(getInspection(selectedId))
     fetchDocument(selectedId).then((data) => {
-      if (alive && data) setDoc(data)
+      if (alive) setDoc(data)
     })
     return () => {
       alive = false
@@ -87,7 +87,7 @@ export default function ValidationWorkspace() {
   // Keep the picked queue item visible even if it arrived via ?cmr= deep link.
   const queue = useMemo(() => {
     const base = queueData.map((q) => ({ ...q }))
-    if (!base.some((q) => q.id === selectedId)) {
+    if (d && !base.some((q) => q.id === selectedId)) {
       base.unshift({
         id: selectedId,
         status: 'review',
@@ -130,7 +130,8 @@ export default function ValidationWorkspace() {
     notify('Document rejeté — renvoyé au transporteur', 'error')
   }
 
-  const stamp = decision === 'approved' ? 'VALIDÉE' : decision === 'rejected' ? 'BLOQUÉE' : d.stamp
+  const stamp =
+    decision === 'approved' ? 'VALIDÉE' : decision === 'rejected' ? 'BLOQUÉE' : d?.stamp
 
   return (
     <>
@@ -172,6 +173,8 @@ export default function ValidationWorkspace() {
           </div>
         </div>
 
+        {d ? (
+          <>
         {/* MIDDLE — Document Viewer */}
         <div className="flex-1 bg-[#112622] flex flex-col relative min-w-0">
           <div className="px-4 py-3 bg-[#1A332E] border-b border-[#2A4B45] flex justify-between items-center">
@@ -457,6 +460,14 @@ export default function ValidationWorkspace() {
             </button>
           </div>
         </div>
+          </>
+        ) : (
+          <div className="flex-1 flex flex-col items-center justify-center bg-surface-container-low text-text-muted gap-2">
+            <Icon name="folder_open" className="text-4xl" />
+            <span className="font-headline-md text-headline-md">FILE D’ATTENTE VIDE</span>
+            <span className="font-body-sm text-body-sm">Aucun document dans la base de données.</span>
+          </div>
+        )}
       </div>
     </>
   )

@@ -47,14 +47,18 @@ const toDocument = (r) => ({
   reasonCodes: REASON_CODES,
 })
 
+// Fallback rule: use demo data ONLY when Supabase is unconfigured or the query
+// errors (e.g. table missing). When the table exists, trust it — an empty table
+// yields an empty dashboard.
+
 export async function fetchBatchRows() {
   if (!supabase) return staticBatch
   const { data, error } = await supabase
     .from('cmr_documents')
     .select('cmr_id,carrier,status,priority,arrival_time')
     .order('arrival_time', { ascending: true })
-  if (error || !data || data.length === 0) return staticBatch
-  return data.map(toBatchRow)
+  if (error) return staticBatch
+  return (data || []).map(toBatchRow)
 }
 
 export async function fetchQueue() {
@@ -64,8 +68,8 @@ export async function fetchQueue() {
     .select('cmr_id,carrier,status,arrival_time,place')
     .order('arrival_time', { ascending: false })
     .limit(20)
-  if (error || !data || data.length === 0) return staticQueue
-  return data.map(toQueueItem)
+  if (error) return staticQueue
+  return (data || []).map(toQueueItem)
 }
 
 export async function fetchDocument(cmrId) {
@@ -75,6 +79,6 @@ export async function fetchDocument(cmrId) {
     .select('*')
     .eq('cmr_id', cmrId)
     .maybeSingle()
-  if (error || !data) return getInspection(cmrId)
-  return toDocument(data)
+  if (error) return getInspection(cmrId)
+  return data ? toDocument(data) : null
 }

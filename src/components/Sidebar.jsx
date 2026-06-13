@@ -1,6 +1,7 @@
 import { useNavigate, useLocation } from 'react-router-dom'
 import Icon from './Icon'
 import { useToast } from './Toast'
+import { useUpload } from '../context/UploadContext'
 
 // route: navigate there · toast: show "coming soon" feedback
 const NAV = [
@@ -15,6 +16,7 @@ export default function Sidebar() {
   const navigate = useNavigate()
   const location = useLocation()
   const notify = useToast()
+  const { openUpload } = useUpload()
 
   const handleNav = (item) => {
     if (item.to) navigate(item.to)
@@ -34,10 +36,7 @@ export default function Sidebar() {
       <div className="p-4">
         <button
           data-testid="new-batch"
-          onClick={() => {
-            navigate('/validation')
-            notify('Nouveau lot — chargement de la file de validation', 'success')
-          }}
+          onClick={openUpload}
           className="w-full bg-primary-container text-on-primary h-9 font-label-caps text-label-caps uppercase rounded flex items-center justify-center gap-2 hover:bg-surface-tint transition-colors"
         >
           <Icon name="add" fill className="text-base" />

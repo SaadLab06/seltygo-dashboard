@@ -4,6 +4,7 @@ import TopBar from '../components/TopBar'
 import StatusChip from '../components/StatusChip'
 import Icon from '../components/Icon'
 import { useToast } from '../components/Toast'
+import { useUpload } from '../context/UploadContext'
 import { liveQueue } from '../data/queue'
 import { getInspection } from '../data/inspection'
 import { fetchQueue, fetchDocument } from '../lib/cmrApi'
@@ -48,6 +49,7 @@ function QueueCard({ item, active, onSelect }) {
 
 export default function ValidationWorkspace() {
   const notify = useToast()
+  const { refreshToken, openUpload } = useUpload()
   const [params] = useSearchParams()
   const initial = params.get('cmr') || 'CMR-DZ-9823'
 
@@ -69,7 +71,7 @@ export default function ValidationWorkspace() {
     return () => {
       alive = false
     }
-  }, [])
+  }, [refreshToken])
 
   // Load the selected document from Supabase (null when it isn't in the DB).
   useEffect(() => {
@@ -80,7 +82,7 @@ export default function ValidationWorkspace() {
     return () => {
       alive = false
     }
-  }, [selectedId])
+  }, [selectedId, refreshToken])
 
   const d = doc
 
@@ -462,10 +464,17 @@ export default function ValidationWorkspace() {
         </div>
           </>
         ) : (
-          <div className="flex-1 flex flex-col items-center justify-center bg-surface-container-low text-text-muted gap-2">
+          <div className="flex-1 flex flex-col items-center justify-center bg-surface-container-low text-text-muted gap-3">
             <Icon name="folder_open" className="text-4xl" />
             <span className="font-headline-md text-headline-md">FILE D’ATTENTE VIDE</span>
             <span className="font-body-sm text-body-sm">Aucun document dans la base de données.</span>
+            <button
+              onClick={openUpload}
+              className="mt-1 h-9 px-5 bg-primary text-on-primary rounded font-label-caps text-label-caps uppercase hover:bg-surface-tint transition-colors flex items-center gap-2"
+            >
+              <Icon name="cloud_upload" className="text-[18px]" />
+              Importer un CMR
+            </button>
           </div>
         )}
       </div>

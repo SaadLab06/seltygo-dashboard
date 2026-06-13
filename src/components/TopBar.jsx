@@ -2,9 +2,6 @@ import { NavLink } from 'react-router-dom'
 import Icon from './Icon'
 import { useToast } from './Toast'
 
-const AVATAR =
-  'https://lh3.googleusercontent.com/aida-public/AB6AXuAUzvJhHpUzz6rffOyhc2Ce4GS-mXjgdn217PI-MUdy9TLW2v46pY4kXVvrA1ly7ve67XtEc2CMFeJxT7wIrnYacLU306ObKR6h1Ll5EpWPFZtnRgac8T89hOvqnfow_PCOk5g_WokGdBcQRj6bhcDZydosOnIKRvusmTyhPrM6waSW2Pl_gHBTtZRNdgy3rzsj7siwUgO0h6kyibIDqrExNu5QK9ZpYXkT-dyInl5z08L9KuV9fNo19M6Ro4_WGsHZK0RLjzVP5uP3'
-
 function TopNavLink({ to, end, children }) {
   return (
     <NavLink
@@ -89,17 +86,6 @@ export default function TopBar({ showSearch = false, searchValue = '', onSearchC
           className="h-9 px-4 bg-primary-container text-on-primary rounded font-label-caps text-label-caps uppercase hover:bg-surface-tint transition-colors whitespace-nowrap"
         >
           Finalize Invoice
-        </button>
-        <button
-          aria-label="Operator profile"
-          onClick={() => notify('Profil opérateur — Terminal 04')}
-          className="ml-1 rounded"
-        >
-          <img
-            src={AVATAR}
-            alt="Operator Avatar"
-            className="w-8 h-8 rounded border border-border-subtle object-cover"
-          />
         </button>
       </div>
     </header>

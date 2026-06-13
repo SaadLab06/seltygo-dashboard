@@ -4,6 +4,7 @@ import TopBar from '../components/TopBar'
 import StatusChip from '../components/StatusChip'
 import Icon from '../components/Icon'
 import { useToast } from '../components/Toast'
+import { useUpload } from '../context/UploadContext'
 import { kpis, statusTabs, batchRows, PAGE_SIZE } from '../data/batch'
 import { fetchBatchRows } from '../lib/cmrApi'
 import { isSupabaseConfigured } from '../lib/supabase'
@@ -24,6 +25,7 @@ const PRI_DOT = {
 export default function BatchView() {
   const navigate = useNavigate()
   const notify = useToast()
+  const { refreshToken, openUpload } = useUpload()
   const [activeTab, setActiveTab] = useState('All Status')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
@@ -37,7 +39,7 @@ export default function BatchView() {
     return () => {
       alive = false
     }
-  }, [])
+  }, [refreshToken])
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -175,10 +177,22 @@ export default function BatchView() {
               <tbody className="font-body-sm text-body-sm">
                 {pageRows.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-10 text-center text-text-muted">
-                      {rows.length === 0
-                        ? 'Aucun document dans la base.'
-                        : 'Aucun résultat pour ce filtre.'}
+                    <td colSpan={6} className="px-4 py-12 text-center text-text-muted">
+                      {rows.length === 0 ? (
+                        <div className="flex flex-col items-center gap-3">
+                          <Icon name="inbox" className="text-3xl text-text-muted" />
+                          <span>Aucun document dans la base.</span>
+                          <button
+                            onClick={openUpload}
+                            className="h-9 px-5 bg-primary-container text-on-primary rounded font-label-caps text-label-caps uppercase hover:bg-surface-tint transition-colors flex items-center gap-2"
+                          >
+                            <Icon name="cloud_upload" className="text-[18px]" />
+                            Importer un CMR
+                          </button>
+                        </div>
+                      ) : (
+                        'Aucun résultat pour ce filtre.'
+                      )}
                     </td>
                   </tr>
                 ) : (

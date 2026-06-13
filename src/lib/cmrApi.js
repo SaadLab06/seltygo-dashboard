@@ -44,6 +44,7 @@ const toDocument = (r) => ({
   anomalies: r.anomalies || [],
   rows: r.comparison_rows || [],
   notes: r.notes || '',
+  documentUrl: r.document_url || null,
   reasonCodes: REASON_CODES,
 })
 

@@ -16,8 +16,8 @@ function QueueCard({ item, active, onSelect }) {
       onClick={() => onSelect(item.id)}
       className={
         active
-          ? 'w-full text-left p-3 border border-border-subtle rounded bg-secondary-fixed-dim/20 flex flex-col gap-2 relative overflow-hidden group'
-          : 'w-full text-left p-3 border border-border-subtle rounded bg-surface hover:bg-surface-bright flex flex-col gap-2 transition-colors'
+          ? 'w-full text-left p-3.5 border border-border-subtle rounded bg-secondary-fixed-dim/20 flex flex-col gap-2.5 relative overflow-hidden group'
+          : 'w-full text-left p-3.5 border border-border-subtle rounded bg-surface hover:bg-surface-bright flex flex-col gap-2.5 transition-colors'
       }
     >
       {active && <div className="absolute left-0 top-0 bottom-0 w-1 bg-primary" />}
@@ -59,6 +59,7 @@ export default function ValidationWorkspace() {
   const [rotation, setRotation] = useState(0)
   const [decision, setDecision] = useState(null) // 'approved' | 'rejected'
   const [invoice, setInvoice] = useState(null)
+  const [viewMode, setViewMode] = useState('scan') // 'scan' (real doc) | 'data' (reconstruction)
   const [doc, setDoc] = useState(() => (isSupabaseConfigured ? null : getInspection(initial)))
   const [queueData, setQueueData] = useState(isSupabaseConfigured ? [] : liveQueue)
 
@@ -110,6 +111,7 @@ export default function ValidationWorkspace() {
     setInvoice(null)
     setZoom(1)
     setRotation(0)
+    setViewMode('scan')
   }
 
   const handleApprove = () => {
@@ -135,13 +137,17 @@ export default function ValidationWorkspace() {
   const stamp =
     decision === 'approved' ? 'VALIDÉE' : decision === 'rejected' ? 'BLOQUÉE' : d?.stamp
 
+  const hasScan = Boolean(d?.documentUrl)
+  const showScan = viewMode === 'scan' && hasScan
+  const isPdf = /\.pdf(\?|$)/i.test(d?.documentUrl || '')
+
   return (
     <>
       <TopBar />
       <div className="flex-1 flex overflow-hidden">
         {/* LEFT — Live Queue */}
         <div className="w-queue-pane bg-surface border-r border-border-subtle flex flex-col shrink-0">
-          <div className="px-4 py-3 border-b border-border-subtle bg-surface-bright flex justify-between items-center">
+          <div className="px-5 py-4 border-b border-border-subtle bg-surface-bright flex justify-between items-center">
             <span className="font-headline-md text-headline-md text-text-main">LIVE QUEUE</span>
             <span className="bg-surface-container text-on-surface-variant px-2 py-0.5 rounded font-label-caps text-label-caps">
               {queue.length} TASKS
@@ -163,7 +169,7 @@ export default function ValidationWorkspace() {
               />
             </div>
           </div>
-          <div className="flex-1 overflow-y-auto p-2 flex flex-col gap-2 scrollbar-hide">
+          <div className="flex-1 overflow-y-auto px-3 pb-3 flex flex-col gap-2.5 scrollbar-hide">
             {queue.map((item) => (
               <QueueCard
                 key={item.id}
@@ -179,7 +185,7 @@ export default function ValidationWorkspace() {
           <>
         {/* MIDDLE — Document Viewer */}
         <div className="flex-1 bg-[#112622] flex flex-col relative min-w-0">
-          <div className="px-4 py-3 bg-[#1A332E] border-b border-[#2A4B45] flex justify-between items-center">
+          <div className="px-5 py-4 bg-[#1A332E] border-b border-[#2A4B45] flex justify-between items-center">
             <div className="flex items-center gap-3 min-w-0">
               <Icon name="description" className="text-outline-variant" />
               <span className="font-mono-data text-mono-data text-outline-variant truncate">
@@ -208,6 +214,30 @@ export default function ValidationWorkspace() {
               >
                 <Icon name="rotate_right" className="text-sm" />
               </button>
+              {hasScan && (
+                <div className="flex rounded overflow-hidden border border-[#2A4B45] ml-1">
+                  <button
+                    onClick={() => setViewMode('scan')}
+                    className={`px-2 py-0.5 text-[11px] font-label-caps uppercase transition-colors ${
+                      viewMode === 'scan'
+                        ? 'bg-primary text-on-primary'
+                        : 'text-outline-variant hover:text-white'
+                    }`}
+                  >
+                    Scan
+                  </button>
+                  <button
+                    onClick={() => setViewMode('data')}
+                    className={`px-2 py-0.5 text-[11px] font-label-caps uppercase transition-colors ${
+                      viewMode === 'data'
+                        ? 'bg-primary text-on-primary'
+                        : 'text-outline-variant hover:text-white'
+                    }`}
+                  >
+                    Données
+                  </button>
+                </div>
+              )}
               <span className="font-mono-data text-[11px] text-outline-variant w-10 text-center">
                 {Math.round(zoom * 100)}%
               </span>
@@ -227,6 +257,21 @@ export default function ValidationWorkspace() {
                 {stamp}
               </div>
 
+              {showScan ? (
+                isPdf ? (
+                  <iframe
+                    src={d.documentUrl}
+                    title="CMR scanné"
+                    className="w-full aspect-[1/1.4] bg-white border border-border-subtle"
+                  />
+                ) : (
+                  <img
+                    src={d.documentUrl}
+                    alt="CMR scanné"
+                    className="w-full block border border-border-subtle"
+                  />
+                )
+              ) : (
               <div className="w-full aspect-[1/1.4] bg-surface-bright p-8 border border-border-subtle flex flex-col">
                 <div className="border-b-2 border-text-main pb-4 mb-6 flex justify-between items-end">
                   <div>
@@ -301,13 +346,14 @@ export default function ValidationWorkspace() {
                   </div>
                 </div>
               </div>
+              )}
             </div>
           </div>
         </div>
 
         {/* RIGHT — Data Inspector */}
         <div className="w-inspector-pane bg-surface border-l border-border-subtle flex flex-col shrink-0">
-          <div className="px-4 py-3 border-b border-border-subtle bg-surface-bright flex justify-between items-center">
+          <div className="px-5 py-4 border-b border-border-subtle bg-surface-bright flex justify-between items-center">
             <span className="font-headline-md text-headline-md text-text-main">DATA INSPECTOR</span>
             <button
               aria-label="More options"
@@ -318,7 +364,7 @@ export default function ValidationWorkspace() {
             </button>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-6">
+          <div className="flex-1 overflow-y-auto px-5 py-5 flex flex-col gap-8">
             {/* Result banner after a decision */}
             {decision === 'approved' && invoice && (
               <div className="bg-primary/10 border border-primary/30 rounded p-4 flex flex-col gap-2">
@@ -345,7 +391,7 @@ export default function ValidationWorkspace() {
 
             {/* Anomalies */}
             {d.anomalies.length > 0 ? (
-              <div className="bg-error-container/30 border border-error/20 rounded p-4 flex flex-col gap-3">
+              <div className="bg-error-container/30 border border-error/20 rounded p-5 flex flex-col gap-4">
                 <div className="flex items-center gap-2 text-error">
                   <Icon name="error" className="text-[18px]" />
                   <span className="font-headline-md text-headline-md font-bold">
@@ -355,10 +401,10 @@ export default function ValidationWorkspace() {
                 {d.anomalies.map((a) => (
                   <div
                     key={a.title}
-                    className="bg-surface p-3 rounded border border-error/20 flex flex-col gap-1"
+                    className="bg-surface p-4 rounded border border-error/20 flex flex-col gap-1.5"
                   >
                     <span className="font-label-caps text-label-caps text-text-muted">{a.title}</span>
-                    <span className="font-body-md text-body-md text-text-main">{a.body}</span>
+                    <span className="font-body-md text-body-md text-text-main leading-relaxed">{a.body}</span>
                   </div>
                 ))}
               </div>
@@ -418,7 +464,7 @@ export default function ValidationWorkspace() {
             </div>
 
             {/* Manual adjustment */}
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-4 pt-6 border-t border-border-subtle">
               <span className="font-headline-md text-headline-md text-text-main">MANUAL ADJUSTMENT</span>
               <div className="flex flex-col gap-1">
                 <label className="font-label-caps text-label-caps text-text-muted">
@@ -437,7 +483,7 @@ export default function ValidationWorkspace() {
                 <label className="font-label-caps text-label-caps text-text-muted">OPERATOR NOTES</label>
                 <textarea
                   defaultValue={d.notes}
-                  className="w-full p-2 border border-border-subtle rounded text-body-sm font-body-sm focus:outline-none focus:border-l-2 focus:border-l-primary bg-surface h-20 resize-none"
+                  className="w-full p-2 border border-border-subtle rounded text-body-sm font-body-sm focus:outline-none focus:border-l-2 focus:border-l-primary bg-surface h-24 resize-none"
                   placeholder="Enter notes here..."
                 />
               </div>

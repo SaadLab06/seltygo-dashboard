@@ -67,7 +67,7 @@ export default {
         'queue-pane': '320px',
         'element-gap': '0.75rem',
         'container-padding': '1.5rem',
-        'inspector-pane': '400px',
+        'inspector-pane': '424px',
         gutter: '1px',
         'sidebar-width': '240px',
       },

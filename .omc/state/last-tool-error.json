@@ -1,0 +1,7 @@
+{
+  "tool_name": "mcp__plugin_playwright_playwright__browser_resize",
+  "tool_input_preview": "{\"width\":1512,\"height\":880}",
+  "error": "### Error\nError: async initializeServer: Chromium distribution 'chrome' is not found at C:\\Users\\LENOVO\\AppData\\Local\\Google\\Chrome\\Application\\chrome.exe\nRun \"npx playwright install chrome\"",
+  "timestamp": "2026-06-13T21:07:48.735Z",
+  "retry_count": 1
+}

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import TopBar from '../components/TopBar'
 import StatusChip from '../components/StatusChip'
 import Icon from '../components/Icon'
+import Skeleton from '../components/Skeleton'
 import { useToast } from '../components/Toast'
 import { useUpload } from '../context/UploadContext'
 import { kpis, statusTabs, batchRows, PAGE_SIZE } from '../data/batch'
@@ -30,11 +31,15 @@ export default function BatchView() {
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [rows, setRows] = useState(isSupabaseConfigured ? [] : batchRows)
+  // Skeletons only on the FIRST load — realtime refreshes shouldn't flicker.
+  const [loading, setLoading] = useState(isSupabaseConfigured)
 
   useEffect(() => {
     let alive = true
     fetchBatchRows().then((r) => {
-      if (alive && Array.isArray(r)) setRows(r)
+      if (!alive) return
+      if (Array.isArray(r)) setRows(r)
+      setLoading(false)
     })
     return () => {
       alive = false
@@ -104,7 +109,20 @@ export default function BatchView() {
       <div className="flex-1 overflow-auto p-container-padding flex flex-col gap-6 bg-background">
         {/* KPI cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {kpis.map((kpi) => (
+          {loading
+            ? Array.from({ length: 3 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="bg-surface border border-border-subtle p-4 rounded flex items-center justify-between"
+                >
+                  <div className="flex flex-col gap-2.5">
+                    <Skeleton className="h-3 w-24" />
+                    <Skeleton className="h-8 w-20" />
+                  </div>
+                  <Skeleton className="h-12 w-12 rounded" />
+                </div>
+              ))
+            : kpis.map((kpi) => (
             <div
               key={kpi.label}
               className="bg-surface border border-border-subtle p-4 rounded flex items-center justify-between"
@@ -175,7 +193,30 @@ export default function BatchView() {
                 </tr>
               </thead>
               <tbody className="font-body-sm text-body-sm">
-                {pageRows.length === 0 ? (
+                {loading ? (
+                  Array.from({ length: 6 }).map((_, i) => (
+                    <tr key={i} className="border-b border-border-subtle h-10">
+                      <td className="px-4 py-2">
+                        <Skeleton className="w-2 h-2 rounded-full" />
+                      </td>
+                      <td className="px-4 py-2">
+                        <Skeleton className="h-3 w-36" />
+                      </td>
+                      <td className="px-4 py-2">
+                        <Skeleton className="h-3 w-44" />
+                      </td>
+                      <td className="px-4 py-2">
+                        <Skeleton className="h-3 w-20" />
+                      </td>
+                      <td className="px-4 py-2">
+                        <Skeleton className="h-5 w-16 rounded" />
+                      </td>
+                      <td className="px-4 py-2 text-right">
+                        <Skeleton className="h-6 w-16 rounded ml-auto" />
+                      </td>
+                    </tr>
+                  ))
+                ) : pageRows.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-4 py-12 text-center text-text-muted">
                       {rows.length === 0 ? (
@@ -219,11 +260,15 @@ export default function BatchView() {
 
           {/* Pagination */}
           <div className="border-t border-border-subtle px-4 py-2 flex items-center justify-between bg-surface-container-lowest font-body-sm text-body-sm text-text-muted">
-            <span>
-              {filtered.length === 0
-                ? 'Showing 0 entries'
-                : `Showing ${start + 1} to ${Math.min(start + PAGE_SIZE, filtered.length)} of ${filtered.length} entries`}
-            </span>
+            {loading ? (
+              <Skeleton className="h-3 w-40" />
+            ) : (
+              <span>
+                {filtered.length === 0
+                  ? 'Showing 0 entries'
+                  : `Showing ${start + 1} to ${Math.min(start + PAGE_SIZE, filtered.length)} of ${filtered.length} entries`}
+              </span>
+            )}
             <div className="flex gap-1">
               <button
                 aria-label="Previous page"

@@ -51,5 +51,14 @@ export async function uploadCmr(file) {
   } catch {
     /* non-JSON response is fine */
   }
-  return { status: res.status, body, documentUrl }
+
+  // n8n's last node may echo the persisted row — pull the cmr id if present so
+  // the UI can deep-link to the result without waiting for a full reload.
+  const row = Array.isArray(body) ? body[0] : body
+  const cmrId =
+    (row && (row.cmr_id || row.cmrId || row.id)) ||
+    (row && row.json && (row.json.cmr_id || row.json.cmrId)) ||
+    null
+
+  return { status: res.status, body, documentUrl, cmrId }
 }

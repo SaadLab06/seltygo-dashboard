@@ -1,7 +1,10 @@
 import { useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import Icon from './Icon'
 import { useToast } from './Toast'
+import { useUpload } from '../context/UploadContext'
 import { uploadCmr } from '../lib/uploadCmr'
+import AuditProgress from './AuditProgress'
 
 const ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf'
 
@@ -13,9 +16,12 @@ function prettySize(bytes) {
 
 export default function UploadModal({ onClose, onUploaded }) {
   const notify = useToast()
+  const navigate = useNavigate()
+  const { waitForResult } = useUpload()
   const inputRef = useRef(null)
   const [file, setFile] = useState(null)
-  const [status, setStatus] = useState('idle') // idle | uploading | success | error
+  const [status, setStatus] = useState('idle') // idle | uploading | processing | done | error
+  const [result, setResult] = useState(null)
   const [error, setError] = useState('')
   const [dragging, setDragging] = useState(false)
 
@@ -33,15 +39,24 @@ export default function UploadModal({ onClose, onUploaded }) {
   }
 
   const submit = async () => {
-    if (!file || status === 'uploading') return
+    if (!file || status === 'uploading' || status === 'processing') return
     setStatus('uploading')
     setError('')
     try {
-      await uploadCmr(file)
-      setStatus('success')
+      const { documentUrl, cmrId } = await uploadCmr(file)
       notify('CMR envoyé au pipeline n8n', 'success')
       onUploaded?.()
-      setTimeout(() => onClose?.(), 1800)
+
+      // Switch to the live "audit en cours" animation and wait for n8n's row.
+      setStatus('processing')
+      const match = (row) => {
+        if (documentUrl) return row.document_url === documentUrl
+        if (cmrId) return row.cmr_id === cmrId
+        return true // single-user demo: accept the next inserted row
+      }
+      const row = await waitForResult(match)
+      setResult(row || (cmrId ? { cmr_id: cmrId } : null))
+      setStatus('done')
     } catch (e) {
       setStatus('error')
       setError(e.message || 'Échec de l’envoi')
@@ -49,47 +64,53 @@ export default function UploadModal({ onClose, onUploaded }) {
     }
   }
 
+  const viewResult = (id) => {
+    navigate(`/validation?cmr=${encodeURIComponent(id)}`)
+    onClose?.()
+  }
+
+  const inAudit = status === 'processing' || status === 'done'
+
   return (
     <div
       className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"
-      onClick={onClose}
+      onClick={status === 'processing' ? undefined : onClose}
     >
       <div
         className="w-full max-w-lg bg-surface border border-border-subtle rounded shadow-2xl flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="px-5 py-4 border-b border-border-subtle flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Icon name="cloud_upload" className="text-primary" />
-            <span className="font-headline-md text-headline-md text-text-main">IMPORTER UN CMR</span>
+        {inAudit ? (
+          <div className="p-5">
+            <AuditProgress
+              file={file}
+              complete={status === 'done'}
+              result={result}
+              onView={viewResult}
+              onClose={onClose}
+            />
           </div>
-          <button
-            aria-label="Fermer"
-            onClick={onClose}
-            className="p-1 text-text-muted hover:text-text-main rounded hover:bg-surface-container-low"
-          >
-            <Icon name="close" />
-          </button>
-        </div>
-
-        {/* Body */}
-        <div className="p-5 flex flex-col gap-4">
-          {status === 'success' ? (
-            <div className="flex flex-col items-center justify-center gap-3 py-8 text-center">
-              <Icon name="check_circle" fill className="text-primary text-5xl" />
-              <span className="font-headline-md text-headline-md text-text-main">
-                Document envoyé
-              </span>
-              <span className="font-body-md text-body-md text-text-muted">
-                Le pipeline n8n traite le CMR. Le tableau de bord se met à jour automatiquement.
-              </span>
-              <span className="font-label-caps text-label-caps text-primary">
-                ≈ 30 secondes, pas 10 jours.
-              </span>
+        ) : (
+          <>
+            {/* Header */}
+            <div className="px-5 py-4 border-b border-border-subtle flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Icon name="cloud_upload" className="text-primary" />
+                <span className="font-headline-md text-headline-md text-text-main">
+                  IMPORTER UN CMR
+                </span>
+              </div>
+              <button
+                aria-label="Fermer"
+                onClick={onClose}
+                className="p-1 text-text-muted hover:text-text-main rounded hover:bg-surface-container-low"
+              >
+                <Icon name="close" />
+              </button>
             </div>
-          ) : (
-            <>
+
+            {/* Body */}
+            <div className="p-5 flex flex-col gap-4">
               {/* Dropzone */}
               <button
                 type="button"
@@ -148,37 +169,35 @@ export default function UploadModal({ onClose, onUploaded }) {
                   {error}
                 </div>
               )}
-            </>
-          )}
-        </div>
+            </div>
 
-        {/* Footer */}
-        {status !== 'success' && (
-          <div className="px-5 py-4 border-t border-border-subtle flex justify-end gap-3">
-            <button
-              onClick={onClose}
-              className="h-9 px-4 border border-border-subtle rounded text-text-muted font-label-caps text-label-caps uppercase hover:bg-surface-container-low transition-colors"
-            >
-              Annuler
-            </button>
-            <button
-              onClick={submit}
-              disabled={!file || status === 'uploading'}
-              className="h-9 px-5 bg-primary text-on-primary rounded font-label-caps text-label-caps uppercase hover:bg-surface-tint transition-colors flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              {status === 'uploading' ? (
-                <>
-                  <Icon name="progress_activity" className="text-[18px] animate-spin" />
-                  Envoi…
-                </>
-              ) : (
-                <>
-                  <Icon name="rocket_launch" className="text-[18px]" />
-                  Lancer la validation
-                </>
-              )}
-            </button>
-          </div>
+            {/* Footer */}
+            <div className="px-5 py-4 border-t border-border-subtle flex justify-end gap-3">
+              <button
+                onClick={onClose}
+                className="h-9 px-4 border border-border-subtle rounded text-text-muted font-label-caps text-label-caps uppercase hover:bg-surface-container-low transition-colors"
+              >
+                Annuler
+              </button>
+              <button
+                onClick={submit}
+                disabled={!file || status === 'uploading'}
+                className="h-9 px-5 bg-primary text-on-primary rounded font-label-caps text-label-caps uppercase hover:bg-surface-tint transition-colors flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                {status === 'uploading' ? (
+                  <>
+                    <Icon name="progress_activity" className="text-[18px] animate-spin" />
+                    Envoi…
+                  </>
+                ) : (
+                  <>
+                    <Icon name="rocket_launch" className="text-[18px]" />
+                    Lancer la validation
+                  </>
+                )}
+              </button>
+            </div>
+          </>
         )}
       </div>
     </div>

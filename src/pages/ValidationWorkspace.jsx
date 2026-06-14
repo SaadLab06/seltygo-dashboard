@@ -87,6 +87,25 @@ export default function ValidationWorkspace() {
 
   const d = doc
 
+  // Field-level rejection: derive the failing fields + human reasons straight
+  // from the comparison rows the AI produced — never hardcoded text.
+  const mismatchFields = useMemo(
+    () => new Set((d?.rows || []).filter((r) => r.mismatch).map((r) => r.field)),
+    [d]
+  )
+  const rejectionReasons = useMemo(
+    () =>
+      (d?.rows || [])
+        .filter((r) => r.mismatch)
+        .map((r) => ({ field: r.field, expected: r.expected, extracted: r.extracted })),
+    [d]
+  )
+  // Map a CMR comparison field onto its cell in the reconstructed document.
+  const flag = (field) =>
+    mismatchFields.has(field)
+      ? 'outline outline-2 outline-error/70 bg-error/5 rounded-sm'
+      : ''
+
   // Keep the picked queue item visible even if it arrived via ?cmr= deep link.
   const queue = useMemo(() => {
     const base = queueData.map((q) => ({ ...q }))
@@ -290,7 +309,7 @@ export default function ValidationWorkspace() {
                 </div>
 
                 <div className="grid grid-cols-2 gap-4 flex-1">
-                  <div className="border border-border-subtle p-3 flex flex-col gap-1">
+                  <div className={`border border-border-subtle p-3 flex flex-col gap-1 ${flag('Shipper')}`}>
                     <span className="font-label-caps text-label-caps text-text-muted">
                       1. Expéditeur (Sender)
                     </span>
@@ -335,9 +354,15 @@ export default function ValidationWorkspace() {
                       <tbody className="font-body-sm text-body-sm text-text-main">
                         <tr className="border-b border-border-subtle bg-secondary-container/20">
                           <td className="p-2 border-r border-border-subtle">{d.goods.marks}</td>
-                          <td className="p-2 border-r border-border-subtle">{d.goods.packages}</td>
+                          <td className={`p-2 border-r border-border-subtle ${flag('Packages')}`}>
+                            {d.goods.packages}
+                          </td>
                           <td className="p-2 border-r border-border-subtle">{d.goods.nature}</td>
-                          <td className="p-2 text-right font-mono-data font-bold text-tertiary">
+                          <td
+                            className={`p-2 text-right font-mono-data font-bold ${
+                              mismatchFields.has('Weight') ? 'text-error bg-error/10' : 'text-tertiary'
+                            }`}
+                          >
                             {d.goods.weightKg}
                           </td>
                         </tr>
@@ -412,6 +437,30 @@ export default function ValidationWorkspace() {
               <div className="bg-primary/5 border border-primary/20 rounded p-4 flex items-center gap-2 text-primary">
                 <Icon name="verified" className="text-[18px]" />
                 <span className="font-headline-md text-headline-md font-bold">NO ANOMALY — DATA MATCHES</span>
+              </div>
+            )}
+
+            {/* Field-level rejection reasons — derived from the AI comparison */}
+            {rejectionReasons.length > 0 && (
+              <div className="border border-error/30 rounded overflow-hidden">
+                <div className="bg-error/10 px-4 py-2.5 flex items-center gap-2 text-error border-b border-error/20">
+                  <Icon name="gavel" className="text-[18px]" />
+                  <span className="font-headline-md text-headline-md font-bold">
+                    MOTIFS DE REJET ({rejectionReasons.length})
+                  </span>
+                </div>
+                <ul className="divide-y divide-border-subtle">
+                  {rejectionReasons.map((r) => (
+                    <li key={r.field} className="px-4 py-3 flex flex-col gap-1">
+                      <span className="font-label-caps text-label-caps text-error">{r.field}</span>
+                      <span className="font-body-sm text-body-sm text-text-main">
+                        Attendu{' '}
+                        <span className="font-mono-data text-text-muted">{r.expected}</span>, extrait{' '}
+                        <span className="font-mono-data font-bold text-error">{r.extracted}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               </div>
             )}
 

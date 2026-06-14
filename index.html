@@ -10,7 +10,14 @@
       href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700&family=Barlow:wght@400;500;600&family=Courier+Prime&display=swap"
       rel="stylesheet"
     />
-    <!-- Material Symbols icon font is now self-hosted (see src/main.jsx) -->
+    <!-- Material Symbols, subset to ONLY the ~42 icons this app uses via
+         icon_names. ~20KB instead of the full 3.9MB font, so ligatures resolve
+         near-instantly even on slow connections. display=block avoids ever
+         flashing the raw ligature names. -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,arrow_back,arrow_forward,block,cancel,check_circle,chevron_left,chevron_right,clinical_notes,cloud_upload,close,dashboard,description,draft,error,filter_list,folder_open,gavel,gpp_bad,help_outline,history,inbox,inbox_customize,info,logout,monitoring,more_vert,notifications,print,progress_activity,receipt_long,rocket_launch,rotate_right,search,settings,timer,verified,view_in_ar,visibility,warning,zoom_in,zoom_out&display=block"
+      rel="stylesheet"
+    />
   </head>
   <body class="h-full">
     <div id="root" class="h-full"></div>
